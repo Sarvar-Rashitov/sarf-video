@@ -1,0 +1,4 @@
+{ "lines": [
+  {"id":"a","text":"-","sfx":["glass ting","coin drop","whoosh","soft whoosh","pop","click","impact-bass-1","riser"]},
+  {"id":"b","text":"-","sfx":["scanner beep","message sent","message received","ratchet click","deep rumble","swish","soft thud","tick"]}
+], "bgm": {"mode":"none"} }

@@ -1,0 +1,901 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #world-canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+    /* keeps the canvas fonts loaded for the live textures */
+    #world-fontprobe {
+      position: absolute;
+      left: -2000px;
+      top: 0;
+      opacity: 0;
+      font-family: Roboto;
+      font-weight: 700;
+    }
+    #world-fontprobe b {
+      font-family: Outfit;
+      font-weight: 800;
+    }
+  </style>
+  <div id="root" data-composition-id="world" data-width="1080" data-height="1920" data-layout-allow-overflow>
+    <canvas id="world-canvas" width="1080" height="1920"></canvas>
+    <div id="world-fontprobe">Sarf 0123456789 so'm <b>Sarf 94</b></div>
+  </div>
+  <script type="module">
+    import * as THREE from "./lib/three/three.module.js";
+    import { RoundedBoxGeometry } from "./lib/three/addons/RoundedBoxGeometry.js";
+    import { RoomEnvironment } from "./lib/three/addons/RoomEnvironment.js";
+    import { SVGLoader } from "./lib/three/addons/SVGLoader.js";
+
+    // ------------------------------------------------------------------ math helpers
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const E = {
+      lin: (x) => x,
+      io2: (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2),
+      io3: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+      out3: (x) => 1 - Math.pow(1 - x, 3),
+      out4: (x) => 1 - Math.pow(1 - x, 4),
+      expo: (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)),
+      in3: (x) => x * x * x,
+      in2: (x) => x * x,
+    };
+    const seg = (t, t0, t1, e = "io2") => E[e](clamp((t - t0) / (t1 - t0)));
+    // closed-form damped spring, 0 -> 1 (damping ratio z, angular freq w)
+    function spring(dt, z = 0.65, w = 13) {
+      if (dt <= 0) return 0;
+      const wd = w * Math.sqrt(1 - z * z);
+      return 1 - Math.exp(-z * w * dt) * (Math.cos(wd * dt) + ((z * w) / wd) * Math.sin(wd * dt));
+    }
+    // keyframes: [[time, {k: v}, ease], ...]; the ease of an entry is used to arrive at it
+    function keys(t, list) {
+      if (t <= list[0][0]) return { ...list[0][1] };
+      for (let i = 0; i < list.length - 1; i++) {
+        const [a, va] = list[i];
+        const [b, vb, e] = list[i + 1];
+        if (t < b) {
+          const k = E[e || "io2"]((t - a) / (b - a));
+          const o = {};
+          for (const key in va) o[key] = lerp(va[key], vb[key] ?? va[key], k);
+          return o;
+        }
+      }
+      return { ...list[list.length - 1][1] };
+    }
+    const vis = (t, a, b) => t >= a && t < b;
+
+    // ------------------------------------------------------------------ renderer
+    const W = 1080, H = 1920;
+    const canvas = document.getElementById("world-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.localClippingEnabled = true;
+
+    const scene = new THREE.Scene();
+    const FOG = new THREE.Color("#D6F7F1");
+    scene.fog = new THREE.Fog(FOG, 34, 72);
+    const camera = new THREE.PerspectiveCamera(35, W / H, 0.1, 200);
+    // principal point raised 380 px: the look-at target lands at y = 580 px, above the title band
+    camera.setViewOffset(W, H, 0, 380, W, H);
+    scene.add(camera);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.6;
+
+    const key = new THREE.DirectionalLight("#FFF6EC", 2.2);
+    key.position.set(-4, 8, 10);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight("#BFFFF4", 1.4);
+    rim.position.set(6, 2, -6);
+    scene.add(rim);
+    scene.add(new THREE.AmbientLight("#ffffff", 0.35));
+
+    // ------------------------------------------------------------------ background (inside GL so the glass refracts it)
+    const bgMat = new THREE.ShaderMaterial({
+      depthWrite: false,
+      fog: false,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        varying vec2 vUv; uniform float uTime;
+        vec3 c0 = vec3(0.949,1.0,0.988), c1 = vec3(0.812,0.969,0.937), c2 = vec3(0.498,0.878,0.839), c3 = vec3(0.235,0.788,0.761);
+        float cloud(vec2 p, vec2 c, vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)*2.2); }
+        void main(){
+          float y = 1.0 - vUv.y;
+          vec3 col = y < 0.45 ? mix(c0,c1,y/0.45) : (y < 0.8 ? mix(c1,c2,(y-0.45)/0.35) : mix(c2,c3,(y-0.8)/0.2));
+          vec2 p = vec2(vUv.x*1.0, vUv.y*1.78);
+          float s = uTime*0.011;
+          float cl = cloud(p, vec2(0.25+s,1.38), vec2(0.65,0.12)) + cloud(p, vec2(0.95-s*0.8,0.98), vec2(0.7,0.1)) + 0.6*cloud(p, vec2(0.1+s*0.6,0.55), vec2(0.6,0.09));
+          col = mix(col, vec3(1.0), clamp(cl*0.35,0.0,0.45));
+          gl_FragColor = vec4(col,1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bgMat);
+    bg.position.z = -120;
+    const bgH = 2 * 120 * Math.tan(THREE.MathUtils.degToRad(17.5)) * 1.9;
+    bg.scale.set(bgH * (W / H), bgH, 1);
+    bg.renderOrder = -10;
+    camera.add(bg);
+
+    // ------------------------------------------------------------------ card material (rounded, cropped, revealable, two-texture wipe)
+    const cardVS = `
+      varying vec2 vUv;
+      #include <fog_pars_vertex>
+      void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`;
+    const cardFS = `
+      varying vec2 vUv;
+      uniform sampler2D map; uniform sampler2D map2; uniform float useMap2;
+      uniform vec4 rect; uniform vec4 rect2; uniform vec2 size; uniform float radius; uniform float opacity;
+      uniform float revealX; uniform float revealY; uniform vec3 wipe; uniform float haze; uniform float white;
+      #include <fog_pars_fragment>
+      float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p)-b+r; return length(max(q,0.0)) + min(max(q.x,q.y),0.0) - r; }
+      void main(){
+        vec2 p = (vUv-0.5)*size;
+        float d = rbox(p, size*0.5, radius);
+        float a = 1.0 - smoothstep(-0.012, 0.012, d);
+        if (vUv.x > revealX || (1.0 - vUv.y) > revealY) discard;
+        vec2 tc = mix(rect.xy, rect.zw, vec2(vUv.x, 1.0 - vUv.y)); tc.y = 1.0 - tc.y;
+        vec4 c = texture2D(map, tc);
+        if (useMap2 > 0.5) {
+          vec2 q = vec2(vUv.x*size.x/size.y, vUv.y);
+          float w = smoothstep(wipe.z, wipe.z - 0.01, distance(q, vec2(wipe.x*size.x/size.y, wipe.y)));
+          vec2 tc2 = mix(rect2.xy, rect2.zw, vec2(vUv.x, 1.0 - vUv.y)); tc2.y = 1.0 - tc2.y;
+          vec4 c2 = texture2D(map2, tc2);
+          c = mix(c, c2, w);
+        }
+        c.rgb = mix(c.rgb, vec3(1.0), white);
+        c.rgb = mix(c.rgb, vec3(0.839,0.969,0.945), haze);
+        gl_FragColor = vec4(c.rgb, c.a * a * opacity);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`;
+    function cardMaterial(tex, opts = {}) {
+      return new THREE.ShaderMaterial({
+        transparent: true,
+        fog: true,
+        uniforms: THREE.UniformsUtils.merge([
+          THREE.UniformsLib.fog,
+          {
+            map: { value: null }, map2: { value: null }, useMap2: { value: 0 },
+            rect: { value: new THREE.Vector4(0, 0, 1, 1) }, rect2: { value: new THREE.Vector4(0, 0, 1, 1) },
+            size: { value: new THREE.Vector2(1, 1) }, radius: { value: 0.3 }, opacity: { value: 1 },
+            revealX: { value: 1 }, revealY: { value: 1 }, wipe: { value: new THREE.Vector3(0.5, 0.5, 0) },
+            haze: { value: 0 }, white: { value: 0 },
+          },
+        ]),
+        vertexShader: cardVS,
+        fragmentShader: cardFS,
+      });
+    }
+    const slabMat = () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#F6FCFB", roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.12,
+        sheen: 0.6, sheenColor: new THREE.Color("#BFF7EE"), transparent: true,
+      });
+
+    // a UI card: enamel slab + textured rounded face
+    function makeCard(tex, wU, rectPx, opts = {}) {
+      const iw = tex.image.width, ih = tex.image.height;
+      const r = rectPx || [0, 0, iw, ih];
+      const hU = (wU * (r[3] - r[1])) / (r[2] - r[0]);
+      const depth = opts.depth ?? 0.22;
+      const radius = opts.radius ?? 0.36;
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new RoundedBoxGeometry(wU, hU, depth, 4, Math.min(radius, depth / 2 - 0.001)), slabMat());
+      g.add(body);
+      const m = cardMaterial(tex);
+      m.uniforms.map.value = tex;
+      m.uniforms.rect.value.set(r[0] / iw, r[1] / ih, r[2] / iw, r[3] / ih);
+      m.uniforms.size.value.set(wU, hU);
+      m.uniforms.radius.value = radius;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(wU, hU), m);
+      face.position.z = depth / 2 + 0.004;
+      g.add(face);
+      g.userData = { body, face, mat: m, w: wU, h: hU };
+      g.visible = false;
+      scene.add(g);
+      return g;
+    }
+    function setCard(c, { opacity = 1, haze = 0, revealX = 1, revealY = 1, white = 0 } = {}) {
+      const u = c.userData.mat.uniforms;
+      u.opacity.value = opacity; u.haze.value = haze; u.revealX.value = revealX; u.revealY.value = revealY; u.white.value = white;
+      c.userData.body.material.opacity = opacity;
+      c.userData.body.visible = revealX >= 0.999 && revealY >= 0.999;
+      c.visible = opacity > 0.002;
+    }
+    function place(o, s) {
+      o.position.set(s.x ?? 0, s.y ?? 0, s.z ?? 0);
+      o.rotation.set(s.rx ?? 0, s.ry ?? 0, s.rz ?? 0);
+      const sc = s.s ?? 1;
+      o.scale.set(sc * (s.sx ?? 1), sc * (s.sy ?? 1), sc);
+    }
+
+    // ------------------------------------------------------------------ assets
+    const loader = new THREE.TextureLoader();
+    const TEX = {};
+    async function loadTex(name, path) {
+      const t = await loader.loadAsync(path);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      TEX[name] = t;
+      return t;
+    }
+    const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+    const S = {}; // every scene object
+
+    // phone screen geometry: 1080x2340 px screen mapped to 6.7 x 14.52 u
+    const SCR_W = 6.7, SCR_PX = SCR_W / 1080, SCR_H = 2340 * SCR_PX;
+    const scrX = (px) => (px - 540) * SCR_PX;
+    const scrY = (py) => (1170 - py) * SCR_PX;
+
+    // ------------------------------------------------------------------ live canvas textures
+    function canvasTex(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return { c, ctx: c.getContext("2d"), t, last: null };
+    }
+    function rrect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+    // Financial Health gauge (values from the app: 94 / 100, Excellent, Strategic Saver)
+    const gauge = canvasTex(1000, 950);
+    function drawGauge(v, showPill) {
+      const k = v.toFixed(2) + (showPill ? "p" : "");
+      if (gauge.last === k) return;
+      gauge.last = k;
+      const g = gauge.ctx;
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, 1000, 950);
+      g.fillStyle = "#0E7490"; g.font = "700 34px Roboto"; g.textAlign = "left";
+      g.fillText("FINANCIAL HEALTH SCORE", 70, 100);
+      const cx = 500, cy = 545, R = 265, T = 78;
+      const cols = ["#F43F5E", "#F59E0B", "#22B8E0", "#10B981"];
+      for (let i = 0; i < 4; i++) {
+        g.beginPath(); g.strokeStyle = cols[i]; g.lineWidth = T; g.lineCap = "butt";
+        g.arc(cx, cy, R, Math.PI + i * (Math.PI / 4) + 0.012, Math.PI + (i + 1) * (Math.PI / 4) - 0.012);
+        g.stroke();
+      }
+      g.fillStyle = "#64748B"; g.font = "500 30px Roboto"; g.textAlign = "center";
+      g.fillText("0", cx - R, cy + 60); g.fillText("100", cx + R, cy + 60);
+      const a = Math.PI + (clamp(v, 0, 104) / 100) * Math.PI;
+      g.save(); g.translate(cx, cy); g.rotate(a);
+      g.fillStyle = "#0F172A"; g.beginPath(); g.moveTo(0, -16); g.lineTo(R - 18, -4); g.lineTo(R - 18, 4); g.lineTo(0, 16); g.closePath(); g.fill();
+      g.restore();
+      g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 12; g.strokeStyle = "#0F172A"; g.stroke();
+      g.textAlign = "right"; g.fillStyle = "#0F172A"; g.font = "800 118px Roboto";
+      g.fillText(String(Math.round(clamp(v, 0, 100))), cx + 40, cy + 185);
+      g.textAlign = "left"; g.fillStyle = "#64748B"; g.font = "500 44px Roboto"; g.fillText("/ 100", cx + 56, cy + 185);
+      if (showPill) {
+        g.fillStyle = "#DCFCE7"; rrect(g, cx - 120, cy + 222, 240, 64, 32); g.fill();
+        g.strokeStyle = "#86EFAC"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#15803D"; g.font = "700 36px Roboto"; g.textAlign = "center"; g.fillText("Excellent", cx, cy + 266);
+      }
+      g.textAlign = "left"; g.fillStyle = "#64748B"; g.font = "500 32px Roboto"; g.fillText("Financial Archetype:", 70, 905);
+      g.textAlign = "right"; g.fillStyle = "#0F172A"; g.font = "700 32px Roboto"; g.fillText("Strategic Saver", 930, 905);
+      gauge.t.needsUpdate = true;
+    }
+
+    // AI forecast card (real screenshot, number region repainted for the count)
+    const fc = canvasTex(1005, 895);
+    let fcImg = null;
+    function drawForecast(n) {
+      const k = Math.round(n);
+      if (fc.last === k) return;
+      fc.last = k;
+      const g = fc.ctx;
+      g.drawImage(fcImg, 0, 330, 1005, 895, 0, 0, 1005, 895);
+      g.fillStyle = fc.tile; g.fillRect(112, 735, 690, 92);
+      g.fillStyle = "#0F172A"; g.font = "700 70px Roboto"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+      g.fillText(fmt(k) + " so’m", 124, 809);
+      fc.t.needsUpdate = true;
+    }
+
+    // Telegram chat (real header, input bar and history from the bot; new messages are the website's own example)
+    const chat = canvasTex(1080, 2340);
+    let tgImg = null;
+    function wrapLines(g, text, maxW) {
+      const words = text.split(" "); const lines = []; let cur = "";
+      for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+      lines.push(cur); return lines;
+    }
+    function drawChat(t) {
+      const q = clamp((t - 46.0) / 0.25), typing = vis(t, 46.55, 47.5), ans = clamp((t - 47.5) / 0.25);
+      const scroll = 300 * E.out3(clamp((t - 46.0) / 0.4)) + 330 * E.out3(clamp((t - 47.5) / 0.4));
+      const k = [q.toFixed(2), typing ? Math.floor(t * 6) % 3 : -1, ans.toFixed(2), Math.round(scroll)].join("|");
+      if (chat.last === k) return;
+      chat.last = k;
+      const g = chat.ctx;
+      g.fillStyle = "#0E1621"; g.fillRect(0, 0, 1080, 2340);
+      // history, scrolled up
+      g.save(); g.beginPath(); g.rect(0, 250, 1080, 1810); g.clip();
+      g.drawImage(tgImg, 0, 250, 1080, 1810, 0, 250 - scroll, 1080, 1810);
+      g.restore();
+      g.drawImage(tgImg, 0, 0, 1080, 250, 0, 0, 1080, 250); // header
+      g.drawImage(tgImg, 0, 2060, 1080, 280, 0, 2060, 1080, 280); // input + bot keyboard
+      const baseY = 2040;
+      g.font = "400 46px Roboto";
+      if (q > 0) {
+        const txt = "Bu oy kofega qancha sarfladim?";
+        const tw = g.measureText(txt).width; const bw = tw + 190, bh = 104;
+        const y = baseY - (ans > 0 || typing ? 330 : 0) - bh + (1 - q) * 40;
+        g.globalAlpha = q;
+        g.fillStyle = "#7C5CE0"; rrect(g, 1050 - bw, y, bw, bh, 30); g.fill();
+        g.fillStyle = "#ffffff"; g.textAlign = "left"; g.fillText(txt, 1050 - bw + 36, y + 66);
+        g.font = "400 30px Roboto"; g.fillStyle = "rgba(255,255,255,0.75)"; g.fillText("10:01 ✓✓", 1050 - 140, y + 86);
+        g.globalAlpha = 1;
+      }
+      if (typing) {
+        const y = baseY - 104; g.fillStyle = "#182533"; rrect(g, 30, y, 190, 96, 30); g.fill();
+        const ph = Math.floor(t * 6) % 3;
+        for (let i = 0; i < 3; i++) { g.fillStyle = i === ph ? "#E6EEF5" : "#5B6B7A"; g.beginPath(); g.arc(80 + i * 45, y + 48, 12, 0, Math.PI * 2); g.fill(); }
+      }
+      if (ans > 0) {
+        g.globalAlpha = ans;
+        const bh = 300, y = baseY - bh + (1 - ans) * 40;
+        g.fillStyle = "#182533"; rrect(g, 30, y, 860, bh, 30); g.fill();
+        g.fillStyle = "#64B5EF"; g.font = "700 38px Roboto"; g.textAlign = "left"; g.fillText("Sarf AI", 70, y + 62);
+        g.fillStyle = "#ffffff"; g.font = "400 46px Roboto";
+        g.fillText("Siz bu oy Qahvaxonalar uchun", 70, y + 130);
+        g.font = "700 46px Roboto"; g.fillStyle = "#7DF3D9"; g.fillText("320 000 so’m", 70, y + 196);
+        const w1 = g.measureText("320 000 so’m ").width;
+        g.font = "400 46px Roboto"; g.fillStyle = "#ffffff"; g.fillText("sarfladingiz.", 70 + w1, y + 196);
+        g.font = "400 30px Roboto"; g.fillStyle = "rgba(255,255,255,0.55)"; g.fillText("10:01", 790, y + 270);
+        g.globalAlpha = 1;
+      }
+      chat.t.needsUpdate = true;
+    }
+
+    // ------------------------------------------------------------------ build
+    async function build() {
+      try { await Promise.all([document.fonts.load("700 40px Roboto"), document.fonts.load("800 40px Roboto"), document.fonts.load("500 40px Roboto"), document.fonts.load("400 40px Roboto")]); } catch (e) {}
+      const list = {
+        cash: "assets/ui/web-cash-gaps.png", alerts: "assets/ui/web-alerts.png", logoMark: "assets/brand/logo-mark.png",
+        dash: "assets/screens/dashboard.png", voice: "assets/screens/voice-input.png", qr: "assets/screens/qr-scanner.png",
+        trend: "assets/screens/analytics-trend.png", balance: "assets/ui/balance-card.png", freedom: "assets/ui/freedom-chart.png",
+        txlist: "assets/ui/transaction-list.png", addtx: "assets/ui/add-transaction.png", trendCard: "assets/ui/trend-chart.png",
+        income: "assets/ui/income-breakdown.png", expense: "assets/ui/expense-breakdown.png", newdebt: "assets/ui/new-debt.png",
+        whatif: "assets/ui/what-if.png", headline: "assets/ui/web-headline.png",
+      };
+      await Promise.all(Object.entries(list).map(([k, p]) => loadTex(k, p)));
+      fcImg = await loadImg("assets/ui/ai-forecast.png");
+      tgImg = await loadImg("assets/screens/tg-welcome.png");
+      { const p = document.createElement("canvas"); p.width = p.height = 1; const pg = p.getContext("2d"); pg.drawImage(fcImg, 860, 1110, 1, 1, 0, 0, 1, 1); const d = pg.getImageData(0, 0, 1, 1).data; fc.tile = `rgb(${d[0]},${d[1]},${d[2]})`; }
+
+      // --- voice orb
+      const orb = new THREE.Group();
+      const orbGlass = new THREE.Mesh(new THREE.SphereGeometry(2.1, 64, 48), new THREE.MeshPhysicalMaterial({
+        color: "#ffffff", transmission: 1, roughness: 0.05, ior: 1.45, thickness: 1.6, attenuationColor: new THREE.Color("#8FF6E2"), attenuationDistance: 3.5,
+        iridescence: 0.6, iridescenceIOR: 1.3, clearcoat: 1, transparent: true,
+      }));
+      orb.add(orbGlass);
+      const ringMat = new THREE.MeshStandardMaterial({ color: "#00E6C3", emissive: "#00CDB8", emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.1, transparent: true });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.11, 24, 160), ringMat);
+      orb.add(ring);
+      const bars = [];
+      for (let i = 0; i < 7; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, 0.2), new THREE.MeshStandardMaterial({ color: i % 2 ? "#02B7BE" : "#00D9C0", emissive: "#00B5A8", emissiveIntensity: 0.25, roughness: 0.3, transparent: true }));
+        b.position.x = (i - 3) * 0.36;
+        orb.add(b); bars.push(b);
+      }
+      orb.userData = { glass: orbGlass, ring, bars };
+      scene.add(orb); S.orb = orb;
+
+      // --- coin (three instances: world, phone-local, logo)
+      const prof = [];
+      const CR = 0.9, CT = 0.14, CB = 0.06;
+      prof.push(new THREE.Vector2(0, -CT));
+      for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8) * Math.PI; prof.push(new THREE.Vector2(CR - CB + Math.cos(a) * CB, Math.sin(a) * (CT))); }
+      prof.push(new THREE.Vector2(0, CT));
+      const coinGeo = new THREE.LatheGeometry(prof, 96);
+      coinGeo.rotateX(Math.PI / 2);
+      const coinMat = new THREE.MeshPhysicalMaterial({
+        color: "#ffffff", transmission: 1, roughness: 0.06, ior: 1.5, thickness: 0.6, attenuationColor: new THREE.Color("#7FF5DE"), attenuationDistance: 2.5,
+        clearcoat: 1, iridescence: 0.35, transparent: true,
+      });
+      const rimMat = new THREE.MeshStandardMaterial({ color: "#00FFD1", emissive: "#00E0BC", emissiveIntensity: 0.35, roughness: 0.3 });
+      function makeCoin(parent) {
+        const c = new THREE.Group();
+        c.add(new THREE.Mesh(coinGeo, coinMat));
+        const rimM = new THREE.Mesh(new THREE.TorusGeometry(CR - 0.02, 0.035, 12, 96), rimMat);
+        c.add(rimM);
+        const hs = [0.22, 0.32, 0.42, 0.54];
+        for (let i = 0; i < 4; i++) for (const sgn of [1, -1]) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, hs[i], 0.05), rimMat);
+          b.position.set((i - 1.5) * 0.17, hs[i] / 2 - 0.22, sgn * (CT - 0.01));
+          c.add(b);
+        }
+        (parent || scene).add(c);
+        c.visible = false;
+        return c;
+      }
+
+      // --- cash-gap cards (website, three cards cut from one strip)
+      const cashRects = [[8, 16, 425, 284], [455, 16, 870, 284], [900, 16, 1317, 284]];
+      S.cash = cashRects.map((r) => makeCard(TEX.cash, 6.1, r, { radius: 0.42 }));
+
+      // --- app icon + portal frames
+      const iconMat = cardMaterial(TEX.logoMark);
+      iconMat.uniforms.map.value = TEX.logoMark;
+      const icon = new THREE.Group();
+      const iconBody = new THREE.Mesh(new RoundedBoxGeometry(4.2, 4.2, 0.6, 6, 0.29), slabMat());
+      icon.add(iconBody);
+      const iconFaceBg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), (() => { const m = cardMaterial(null); const c = canvasTex(8, 8); c.ctx.fillStyle = "#fff"; c.ctx.fillRect(0, 0, 8, 8); c.t.needsUpdate = true; m.uniforms.map.value = c.t; m.uniforms.size.value.set(4.2, 4.2); m.uniforms.radius.value = 0.9; return m; })());
+      iconFaceBg.position.z = 0.305; icon.add(iconFaceBg);
+      const iconLogo = new THREE.Mesh(new THREE.PlaneGeometry(3.0, (3.0 * 948) / 1338), iconMat);
+      iconMat.uniforms.size.value.set(3.0, (3.0 * 948) / 1338); iconMat.uniforms.radius.value = 0.0;
+      iconLogo.position.set(0, 0.05, 0.31); icon.add(iconLogo);
+      icon.userData = { faceBg: iconFaceBg, logo: iconLogo };
+      scene.add(icon); S.icon = icon;
+      const frameShape = (w, r, th) => {
+        const s = new THREE.Shape(); const h = w / 2;
+        s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h); s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+        const hi = h - th, ri = Math.max(0.05, r - th * 0.6); const p = new THREE.Path();
+        p.moveTo(-hi + ri, -hi); p.lineTo(hi - ri, -hi); p.quadraticCurveTo(hi, -hi, hi, -hi + ri); p.lineTo(hi, hi - ri); p.quadraticCurveTo(hi, hi, hi - ri, hi); p.lineTo(-hi + ri, hi); p.quadraticCurveTo(-hi, hi, -hi, hi - ri); p.lineTo(-hi, -hi + ri); p.quadraticCurveTo(-hi, -hi, -hi + ri, -hi);
+        s.holes.push(p); return s;
+      };
+      S.frames = [6.2, 6.2, 6.2].map((w, i) => {
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(frameShape(w, 1.3, 0.62), { depth: 0.5, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3 }),
+          new THREE.MeshPhysicalMaterial({ color: i === 1 ? "#E4FFF9" : "#F2FFFC", roughness: 0.22, clearcoat: 1, transmission: 0.35, thickness: 0.5, transparent: true }));
+        m.visible = false; scene.add(m); return m;
+      });
+
+      // --- phone
+      const phone = new THREE.Group();
+      const pBody = new THREE.Mesh(new RoundedBoxGeometry(7.2, 15.0, 0.7, 8, 0.34), new THREE.MeshPhysicalMaterial({ color: "#EEF7F6", roughness: 0.28, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true }));
+      phone.add(pBody);
+      const edge = new THREE.Mesh(new RoundedBoxGeometry(7.26, 15.06, 0.12, 8, 0.05), new THREE.MeshStandardMaterial({ color: "#00E8C6", emissive: "#00C9AE", emissiveIntensity: 0.3, roughness: 0.3, transparent: true }));
+      phone.add(edge);
+      const scrMat = cardMaterial(TEX.dash);
+      scrMat.uniforms.map.value = TEX.dash;
+      scrMat.uniforms.size.value.set(SCR_W, SCR_H);
+      scrMat.uniforms.radius.value = 0.55;
+      const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SCR_W, SCR_H), scrMat);
+      screenMesh.position.z = 0.356;
+      phone.add(screenMesh);
+      phone.userData = { body: pBody, edge, scr: scrMat };
+      phone.visible = false;
+      scene.add(phone); S.phone = phone;
+
+      // phone-local layer cards (exact screen positions, px rects in the 1080x2340 screen)
+      function layer(tex, rectScr, wPx) {
+        const c = makeCard(tex, (rectScr[2] - rectScr[0]) * SCR_PX, null, { depth: 0.16, radius: 0.3 });
+        scene.remove(c); phone.add(c);
+        c.userData.home = { x: scrX((rectScr[0] + rectScr[2]) / 2), y: scrY((rectScr[1] + rectScr[3]) / 2), z: 0.36 };
+        return c;
+      }
+      S.lBalance = layer(TEX.balance, [40, 565, 1000, 1115]);
+      S.lFreedom = layer(TEX.freedom, [40, 1280, 1040, 2090]);
+      S.lTx = layer(TEX.txlist, [40, 675, 1045, 2100]);
+      S.lAdd = layer(TEX.addtx, [40, 610, 1045, 1940]);
+      S.lTrend = layer(TEX.trendCard, [40, 405, 1045, 1810]);
+      S.coinP = makeCoin(phone);
+
+      // free cards
+      S.income = makeCard(TEX.income, 4.4);
+      S.expense = makeCard(TEX.expense, 4.4);
+      const alertRects = [[8, 14, 428, 302], [456, 14, 872, 302], [900, 14, 1318, 302]];
+      S.alerts = alertRects.map((r) => makeCard(TEX.alerts, 6.6, r, { radius: 0.45 }));
+      S.newdebt = makeCard(TEX.newdebt, 6.0);
+      S.gauge = makeCard(gauge.t.image ? gauge.t : gauge.t, 7.6, null);
+      drawGauge(0, false);
+      S.gauge.userData.mat.uniforms.map.value = gauge.t;
+      S.gauge.userData.mat.uniforms.rect.value.set(0, 0, 1, 1);
+      { const h = 7.6 * 950 / 1000; S.gauge.userData.mat.uniforms.size.value.set(7.6, h); }
+      drawForecast(0);
+      S.forecast = makeCard(fc.t, 6.6, null);
+      S.whatif = makeCard(TEX.whatif, 5.6);
+      S.headline = makeCard(TEX.headline, 9.6, null, { radius: 0.4 });
+
+      // chat texture on the phone screen
+      drawChat(0);
+
+      // coins in world space
+      S.coinA = makeCoin();
+      S.coinL = makeCoin();
+
+      // --- logo, extruded from the brand's own SVG
+      const svgText = await (await fetch("assets/brand/logo.svg")).text();
+      const svg = new SVGLoader().parse(svgText);
+      const logo = new THREE.Group();
+      const inner = new THREE.Group();
+      inner.scale.set(0.0105, -0.0105, 0.0105);
+      inner.position.set(-320 * 0.0105, 300 * 0.0105, 0);
+      logo.add(inner);
+      const mats = {
+        mint: new THREE.MeshPhysicalMaterial({ color: "#00FFD1", roughness: 0.25, clearcoat: 1, sheen: 0.4, emissive: "#00C9A6", emissiveIntensity: 0.12 }),
+        teal: new THREE.MeshPhysicalMaterial({ color: "#02B7BE", roughness: 0.3, clearcoat: 1 }),
+        ink: new THREE.MeshPhysicalMaterial({ color: "#2D2D2D", roughness: 0.35, clearcoat: 0.6, clippingPlanes: [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)] }),
+      };
+      const extr = { depth: 46, bevelEnabled: true, bevelThickness: 3, bevelSize: 2.5, bevelSegments: 3, curveSegments: 24 };
+      const logoBars = [], logoBase = [], logoInk = [];
+      for (const p of svg.paths) {
+        const id = p.userData.node.id;
+        for (const sh of SVGLoader.createShapes(p)) {
+          const geo = new THREE.ExtrudeGeometry(sh, extr);
+          geo.computeBoundingBox();
+          const bb = geo.boundingBox;
+          if (id === "mint") {
+            // pivot at the bar's bottom (SVG y is down, so its max y)
+            const cx = (bb.min.x + bb.max.x) / 2, by = bb.max.y;
+            geo.translate(-cx, -by, 0);
+            const m = new THREE.Mesh(geo, mats.mint);
+            m.position.set(cx, by, 0);
+            m.userData.cx = cx;
+            inner.add(m); logoBars.push(m);
+          } else {
+            const m = new THREE.Mesh(geo, mats[id]);
+            inner.add(m);
+            (id === "teal" ? logoBase : logoInk).push(m);
+          }
+        }
+      }
+      logoBars.sort((a, b) => a.userData.cx - b.userData.cx);
+      logo.userData = { bars: logoBars, base: logoBase, ink: logoInk, mats };
+      logo.visible = false;
+      scene.add(logo); S.logo = logo;
+
+      renderAt(0);
+      await renderer.compileAsync(scene, camera);
+      for (const t of [0, 4.5, 16.5, 48, 64.5, 82]) renderAt(t);
+      renderAt(0);
+      const px = new Uint8Array(4);
+      renderer.readRenderTargetPixels ? null : null;
+      const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    }
+
+    // ------------------------------------------------------------------ the film
+    const CAM = [
+      [0, { x: 0, y: 1.5, z: 30.45, lx: 0, ly: 1.5, lz: 0, roll: 0 }],
+      [4.0, { x: 0, y: 1.7, z: 27, lx: 0, ly: 1.7, lz: 0, roll: 0 }, "io2"],
+      [5.6, { x: 1.0, y: 4.2, z: 29, lx: 0.3, ly: 4.0, lz: -0.5, roll: -0.02 }, "io2"],
+      [8.0, { x: 1.0, y: 0.8, z: 29, lx: 0.4, ly: 0.6, lz: -1, roll: -0.02 }, "io2"],
+      [10.2, { x: 0.6, y: -2.8, z: 29.5, lx: 0, ly: -3.0, lz: -2, roll: -0.01 }, "io2"],
+      [11.6, { x: 0, y: 1.2, z: 30.45, lx: 0, ly: 1.2, lz: 0, roll: 0 }, "io2"],
+      [12.2, { x: 0, y: 1.2, z: 30.45, lx: 0, ly: 1.2, lz: 0, roll: 0 }],
+      [15.95, { x: 0, y: 1.2, z: 1.0, lx: 0, ly: 1.2, lz: 0, roll: 0 }, "io3"],
+    ];
+    // after the portal (16.0) the camera frames the phone and the card it lifts
+    const CAM2 = [
+      [16.0, { x: 0, y: 1.6, z: 27, lx: 0, ly: 1.6, lz: 0, roll: 0 }],
+      [18.0, { x: 1.6, y: 2.8, z: 30, lx: 0.2, ly: 2.6, lz: 1, roll: 0 }, "out3"],
+      [19.4, { x: 1.0, y: -3.2, z: 29, lx: 0.1, ly: -3.6, lz: 0, roll: 0 }, "io2"],
+      [20.6, { x: 0.6, y: -1.0, z: 30, lx: 0.1, ly: -0.6, lz: 1, roll: 0 }, "io2"],
+      [22.0, { x: 1.0, y: 0.8, z: 33, lx: 0.2, ly: 0.6, lz: 2, roll: 0 }, "io2"],
+      [26.0, { x: 1.2, y: 0.8, z: 33, lx: 0.2, ly: 0.6, lz: 1, roll: 0 }, "io2"],
+      [27.6, { x: -2.6, y: -5.5, z: 22, lx: 0, ly: 2.6, lz: 0, roll: 0.04 }, "io3"],
+      [29.4, { x: -2.2, y: -4.8, z: 22.5, lx: 0, ly: 2.4, lz: 0, roll: 0.03 }, "io2"],
+      [31.0, { x: 0.4, y: 1.2, z: 33, lx: 0.1, ly: 1.2, lz: 2.5, roll: 0 }, "io3"],
+      [34.0, { x: 0.6, y: 1.8, z: 31, lx: 0.1, ly: 1.8, lz: 2, roll: 0 }, "io2"],
+      [36.0, { x: -1.4, y: 1.6, z: 31, lx: 0, ly: 1.6, lz: 2, roll: 0.01 }, "io2"],
+      [42.0, { x: 5.0, y: 0.4, z: 31, lx: 0.6, ly: 0.2, lz: 2.5, roll: -0.02 }, "io2"],
+      [44.0, { x: 4.8, y: 0.4, z: 31.5, lx: 0.6, ly: 0.2, lz: 2.5, roll: -0.02 }, "io2"],
+      [44.17, { x: 2.0, y: -6, z: 28, lx: 0.2, ly: -16, lz: 0, roll: 0 }, "in3"],
+      [44.18, { x: 0, y: 10, z: 27, lx: 0, ly: 14, lz: 0, roll: 0 }],
+      [44.6, { x: 0.8, y: -0.2, z: 26, lx: 0.1, ly: -0.4, lz: 0, roll: 0 }, "expo"],
+      [52.0, { x: 1.0, y: -0.2, z: 27, lx: 0.2, ly: -0.2, lz: 0, roll: 0 }, "io2"],
+      [53.0, { x: 0.4, y: 1.0, z: 31, lx: 0, ly: 0.9, lz: 2.5, roll: 0 }, "io2"],
+      [58.0, { x: -0.6, y: 1.0, z: 32, lx: 0.4, ly: 0.8, lz: 3, roll: 0.01 }, "io2"],
+      [62.0, { x: 0, y: 1.6, z: 40, lx: 0, ly: 1.6, lz: 2, roll: 0 }, "io2"],
+      [64.0, { x: 0, y: 1.9, z: 31.5, lx: 0, ly: 1.9, lz: 4, roll: 0 }, "in2"],
+      [64.6, { x: 0, y: 1.9, z: 32.5, lx: 0, ly: 1.9, lz: 4, roll: 0 }, "out3"],
+      [66.0, { x: 0.6, y: 1.3, z: 34, lx: 0.4, ly: 1.2, lz: 4, roll: 0 }, "io2"],
+      [70.0, { x: -0.8, y: 1.4, z: 35, lx: -0.2, ly: 1.4, lz: 3, roll: 0.01 }, "io2"],
+      [74.0, { x: 0, y: 1.8, z: 30.45, lx: 0, ly: 1.8, lz: 0, roll: 0 }, "io2"],
+      [80.0, { x: 0, y: 2.4, z: 30.45, lx: 0, ly: 2.4, lz: 0, roll: 0 }, "io2"],
+      [90.0, { x: 0, y: 2.4, z: 28.6, lx: 0, ly: 2.5, lz: 0, roll: 0 }, "io2"],
+    ];
+    const lookV = new THREE.Vector3();
+    function setCamera(t) {
+      const c = t < 16.0 ? keys(t, CAM) : keys(t, CAM2);
+      camera.position.set(c.x, c.y, c.z);
+      lookV.set(c.lx, c.ly, c.lz);
+      camera.up.set(Math.sin(c.roll), Math.cos(c.roll), 0);
+      camera.lookAt(lookV);
+    }
+
+    // coin helpers: hop between two points with an arc
+    function hop(o, t, t0, t1, a, b, h = 2) {
+      const k = clamp((t - t0) / (t1 - t0));
+      const e = E.io2(k);
+      o.position.set(lerp(a[0], b[0], e), lerp(a[1], b[1], e) + Math.sin(Math.PI * k) * h, lerp(a[2], b[2], e));
+    }
+    function coinSpin(o, t, squash = 0) {
+      o.rotation.set(0.25 + Math.sin(t * 1.3) * 0.15, t * Math.PI * 1.5, 0);
+      o.scale.set(1 + squash * 0.06, 1 - squash * 0.08, 1);
+    }
+    const squashAt = (t, at) => Math.max(0, 1 - Math.abs(t - at) / 0.12);
+
+    function renderAt(t) {
+      bgMat.uniforms.uTime.value = t;
+      setCamera(t);
+      const { orb, cash, icon, frames, phone, logo } = S;
+
+      // ---------- 01 orb (0 - 4.3)
+      orb.visible = t < 4.35;
+      if (orb.visible) {
+        const col = seg(t, 3.6, 4.25, "in3");
+        place(orb, { x: 0, y: 2.0, z: 0, ry: Math.sin(t * 0.7) * 0.12, s: (1 - col * 0.57) * (0.94 + 0.06 * seg(t, 0, 1.2, "out3")) });
+        const env = clamp((t - 0.9) / 0.3) * clamp((3.9 - t) / 0.3);
+        orb.userData.bars.forEach((b, i) => {
+          const amp = 0.35 + env * (0.55 * Math.abs(Math.sin(t * Math.PI * 4 + i * 0.95)) + 0.45 * Math.abs(Math.sin(t * Math.PI * 2.3 + i * 1.7)));
+          b.scale.y = amp * 1.6 * (1 - col);
+        });
+        orb.userData.ring.rotation.set(0.15, t * 0.4, 0);
+        orb.userData.ring.material.opacity = 1 - col;
+        orb.userData.glass.material.opacity = 1 - col;
+      }
+
+      // ---------- coin in world space (3.9 - 12.2)
+      const cA = S.coinA;
+      cA.visible = vis(t, 3.9, 12.25);
+      if (cA.visible) {
+        const start = [0, 2.0, 0.5];
+        const hits = [[3.2, 4.95, 0.7], [4.4, 1.2, -0.3], [3.0, -2.6, -1.3]];
+        if (t < 5.4) { const k = seg(t, 3.9, 4.3, "out3"); place(cA, { x: 0, y: 2.0, z: 0.5, s: k }); if (t > 4.3) hop(cA, t, 4.3, 5.4, start, [3.6, 6.4, 0.8], 0.8); }
+        else if (t < 6.0) hop(cA, t, 5.4, 6.0, [3.6, 6.4, 0.8], hits[0], 0.6);
+        else if (t < 8.0) hop(cA, t, 6.0, 8.0, hits[0], hits[1], 2.2);
+        else if (t < 10.0) hop(cA, t, 8.0, 10.0, hits[1], hits[2], 2.2);
+        else if (t < 11.3) hop(cA, t, 10.0, 11.3, hits[2], [0.4, 3.8, 4.0], 1.4);
+        else hop(cA, t, 11.3, 12.0, [0.4, 3.8, 4.0], [0, 1.25, 0.6], 0.6);
+        const sq = squashAt(t, 6.0) + squashAt(t, 8.0) + squashAt(t, 10.0) + squashAt(t, 12.0);
+        coinSpin(cA, t, sq);
+        if (t > 12.0) cA.scale.multiplyScalar(1 - seg(t, 12.0, 12.25, "in2"));
+      }
+
+      // ---------- 02 cash-gap cards (5 - 12)
+      const cashPos = [[-0.6, 4.5, 0], [0.6, 0.9, -1], [-0.6, -2.9, -2]];
+      cash.forEach((c, i) => {
+        const tin = 5.0 + i * 0.25, hit = 6.0 + i * 2.0;
+        if (!vis(t, tin, hit + 1.1)) { c.visible = false; return; }
+        const kin = spring(t - tin, 0.75, 9);
+        const fall = seg(t, hit + 0.05, hit + 1.0, "in3");
+        const [x, y, z] = cashPos[i];
+        place(c, { x: x + (1 - kin) * 3, y: y - fall * 3.5, z: z - (1 - kin) * 4 - fall * 4, ry: 0.32 - (1 - kin) * 0.4, rx: -fall * 1.15, rz: fall * 0.2 * (i % 2 ? 1 : -1) });
+        setCard(c, { opacity: clamp(kin * 1.4) * (1 - seg(t, hit + 0.5, hit + 1.05)), haze: fall * 0.8 });
+      });
+
+      // ---------- 03 icon + portal (11 - 16.0)
+      icon.visible = vis(t, 11.0, 16.0);
+      if (icon.visible) {
+        const up = spring(t - 11.0, 0.7, 8);
+        const press = squashAt(t, 12.0);
+        place(icon, { x: 0, y: -6 + up * 7.2, z: -press * 0.25, rx: (1 - up) * 0.5, s: 1 - press * 0.05 });
+        const wf = seg(t, 15.35, 15.85, "in2");
+        icon.userData.faceBg.material.uniforms.white.value = wf;
+        icon.userData.logo.material.uniforms.opacity.value = 1 - wf;
+      }
+      frames.forEach((f, i) => {
+        const tin = 11.4 + i * 0.2;
+        f.visible = vis(t, tin, 16.0);
+        if (!f.visible) return;
+        const k = spring(t - tin, 0.75, 8);
+        f.position.set(0, 1.2, -0.25 + (i + 1) * 5.0 * k);
+        f.rotation.set(0, 0, 0);
+        f.scale.setScalar(0.7 + 0.3 * k + i * 0.0);
+        f.material.opacity = clamp(k) * (1 - seg(t, 15.0, 15.6));
+      });
+
+      // ---------- phone (16 - 81)
+      phone.visible = vis(t, 16.0, 81.0);
+      if (phone.visible) {
+        const swing = seg(t, 16.0, 17.3, "expo");
+        let p = keys(t, [
+          [16.0, { x: 0, y: 1.4, z: 0, ry: 1.45, rx: 0, rz: -0.12, s: 0.92 }],
+          [17.3, { x: 0, y: 1.4, z: 0, ry: 0.3, rx: 0.02, rz: -0.08, s: 1 }, "expo"],
+          [26.0, { x: 0, y: 1.4, z: 0, ry: 0.26, rx: 0.02, rz: -0.08, s: 1 }, "io2"],
+          [27.6, { x: 0, y: 1.6, z: 0, ry: 0.18, rx: -0.05, rz: -0.06, s: 1 }, "io2"],
+          [34.0, { x: 0, y: 1.4, z: 0, ry: 0.22, rx: 0.02, rz: -0.07, s: 1 }, "io2"],
+          [44.0, { x: 0, y: 1.4, z: 0, ry: 0.16, rx: 0.02, rz: -0.07, s: 1 }, "io2"],
+          [44.18, { x: 0, y: 5.2, z: 0, ry: 0.22, rx: 0.02, rz: -0.06, s: 1 }],
+          [52.0, { x: 0, y: 5.2, z: 0, ry: 0.2, rx: 0.02, rz: -0.06, s: 1 }, "io2"],
+          [53.0, { x: 0, y: 1.0, z: -3, ry: 0.28, rx: 0.02, rz: -0.05, s: 1 }, "io2"],
+          [62.0, { x: 0, y: 1.0, z: -3, ry: 0.28, rx: 0.02, rz: -0.05, s: 1 }, "io2"],
+          [64.0, { x: 0, y: 0.6, z: -9, ry: 0.35, rx: 0.02, rz: -0.05, s: 1 }, "io2"],
+          [73.5, { x: 0, y: 0.6, z: -9, ry: 0.35, rx: 0.02, rz: -0.05, s: 1 }, "io2"],
+          [75.0, { x: 0.3, y: 5.6, z: -10, ry: -0.16, rx: 0.04, rz: 0.03, s: 0.66 }, "expo"],
+          [79.2, { x: 0.1, y: 5.7, z: -10, ry: -0.24, rx: 0.04, rz: 0.03, s: 0.66 }, "io2"],
+          [80.2, { x: 1.5, y: 1, z: -18, ry: -0.6, rx: 0.2, rz: 0.1, s: 0.66 }, "in3"],
+        ]);
+        place(phone, p);
+        const fade = 1 - seg(t, 79.4, 80.1);
+        phone.userData.body.material.opacity = fade;
+        phone.userData.edge.material.opacity = fade;
+        const su = phone.userData.scr.uniforms;
+        su.opacity.value = fade;
+        su.haze.value = Math.max(seg(t, 62.0, 64.0) * 0.65 * (1 - seg(t, 73.5, 75.0)), seg(t, 79.6, 80.6) * 0.8);
+        // screen sequence with coin wipes
+        const scr = (a, b, wx, wy, t0) => {
+          su.map.value = a; su.map2.value = b; su.useMap2.value = 1;
+          su.wipe.value.set(wx, wy, E.in2(clamp((t - t0) / 0.6)) * 2.3);
+        };
+        su.useMap2.value = 0;
+        if (t < 20.0) su.map.value = TEX.dash;
+        else if (t < 20.6) scr(TEX.dash, TEX.voice, 0.5, 0.07, 20.0);
+        else if (t < 26.0) su.map.value = TEX.voice;
+        else if (t < 26.6) scr(TEX.voice, TEX.qr, 0.85, 0.55, 26.0);
+        else if (t < 34.0) su.map.value = TEX.qr;
+        else if (t < 34.6) scr(TEX.qr, TEX.trend, 0.15, 0.6, 34.0);
+        else if (t < 44.17) su.map.value = TEX.trend;
+        else if (t < 74.2) { drawChat(t); su.map.value = chat.t; }
+        else su.map.value = TEX.dash;
+      }
+
+      // phone-local layers
+      const L = (c, on, off, lift, extra = {}) => {
+        const kin = spring(t - on, 0.7, 10);
+        const kout = seg(t, off - 0.35, off, "in3");
+        if (!vis(t, on, off)) { c.visible = false; return; }
+        const h = c.userData.home;
+        place(c, { x: h.x + (extra.dx || 0) * kin, y: h.y + (extra.dy || 0) * kin, z: h.z + lift * kin * (1 - kout), s: 1 + (extra.ds || 0) * kin * (1 - kout), ry: (extra.ry || 0) * kin, rx: (extra.rx || 0) * kin });
+        setCard(c, { opacity: clamp(kin * 3) * (1 - kout), revealX: extra.revealX ?? 1, revealY: extra.revealY ?? 1 });
+      };
+      L(S.lBalance, 16.6, 20.3, 1.7, { ds: 0.04 });
+      L(S.lFreedom, 16.9, 20.3, 0.9);
+      const rows = 0.42 * spring(t - 21.0, 0.7, 11) + 0.58 * spring(t - 21.5, 0.7, 11);
+      L(S.lTx, 20.8, 26.0, 2.2, { ds: 0.06, dy: 0.6, revealY: 0.08 + 0.92 * clamp(rows) });
+      L(S.lAdd, 30.0, 34.0, 2.6, { ds: 0.08, dy: 0.4, dx: 0.3 });
+      L(S.lTrend, 34.2, 44.0, 1.9, { ds: 0.05, revealX: 0.04 + 0.96 * seg(t, 34.5, 35.7, "io2") });
+      if (S.lTrend.visible) { const k = seg(t, 37.6, 38.6, "io2"); S.lTrend.position.x -= 1.2 * k; S.lTrend.position.z -= 1.0 * k; }
+
+      // coin on the phone (phone-local)
+      const cP = S.coinP;
+      cP.visible = vis(t, 17.6, 20.5) || vis(t, 25.3, 26.7) || vis(t, 39.0, 40.8);
+      if (cP.visible) {
+        const fab = [scrX(540), scrY(2174), 0.75];
+        if (t < 20.5) {
+          if (t < 18.6) hop(cP, t, 17.6, 18.6, [5.5, 9.5, 4], [3.6, 3.4, 1.6], 0.8);
+          else if (t < 20.0) hop(cP, t, 18.6, 20.0, [3.6, 3.4, 1.6], fab, 1.6);
+          else hop(cP, t, 20.0, 20.5, fab, [fab[0] + 1.2, fab[1] + 4, 3], 0.6);
+          coinSpin(cP, t, squashAt(t, 20.0));
+          if (t > 20.2) cP.scale.multiplyScalar(1 - seg(t, 20.2, 20.5));
+        } else if (t < 26.7) {
+          hop(cP, t, 25.3, 26.7, [-5.5, 3.5, 2], [5.5, -1.5, 1.2], 1.2);
+          coinSpin(cP, t, 0);
+        } else {
+          hop(cP, t, 39.0, 40.0, [3.5, 9, 5], [2.6, -1.0, 4.4], 0.6);
+          if (t > 40.0) hop(cP, t, 40.0, 40.8, [2.6, -1.0, 4.4], [6.5, 4.5, 5], 1.0);
+          coinSpin(cP, t, squashAt(t, 40.0));
+        }
+      }
+
+      // ---------- 06 income / expense cards (38 - 44)
+      const fan = (c, on, x, y, z, ry) => {
+        if (!vis(t, on, 44.2)) { c.visible = false; return; }
+        const k = spring(t - on, 0.68, 9), out = seg(t, 43.6, 44.17, "in3");
+        place(c, { x: x * k, y: y - (1 - k) * 1.5 - out * 6, z: z * k - 1 + 1 * k, ry: ry * k, s: 0.8 + 0.2 * k });
+        setCard(c, { opacity: clamp(k * 2) * (1 - out) });
+      };
+      fan(S.income, 38.0, -2.3, 0.6, 3.2, 0.3);
+      fan(S.expense, 38.5, 2.3, -0.4, 4.2, -0.28);
+      if (vis(t, 39.8, 40.4) && S.expense.visible) S.expense.position.z -= squashAt(t, 40.0) * 0.3;
+
+      // ---------- 08 alerts stack (53 - 62)
+      S.alerts.forEach((c, i) => {
+        const on = 54.0 + i;
+        if (!vis(t, on - 0.3, 62.2)) { c.visible = false; return; }
+        const k = spring(t - on, 0.62, 10);
+        const sh = seg(t, 57.8, 58.8, "io2");
+        const out = seg(t, 61.6, 62.1, "in3");
+        place(c, { x: -sh * 1.6, y: 1.4 - i * 0.55 + (1 - k) * 9 + out * 8, z: 2.2 + i * 0.5 - sh * 1.5, rz: (i - 1) * 0.035 * k, rx: -0.05, ry: sh * 0.35, s: 1 - sh * 0.12 });
+        setCard(c, { opacity: clamp((t - on + 0.3) / 0.2) * (1 - out) });
+      });
+      // 420 000 coin lands on the top card at 56.0
+      const cL = S.coinL;
+      const coinOnCard = vis(t, 55.2, 57.4);
+      cL.visible = coinOnCard;
+      if (coinOnCard) {
+        if (t < 56.0) hop(cL, t, 55.2, 56.0, [4.5, 9, 5], [2.2, 0.75, 3.55], 0.4);
+        else hop(cL, t, 56.0, 57.4, [2.2, 0.75, 3.55], [6.5, 6.5, 5], 1.2);
+        coinSpin(cL, t, squashAt(t, 56.0));
+      }
+      // new debt card (58 - 62)
+      if (vis(t, 58.0, 62.2)) {
+        const k = spring(t - 58.0, 0.66, 9), out = seg(t, 61.6, 62.1, "in3");
+        place(S.newdebt, { x: 1.7 * k, y: 0.8 - (1 - k) * 4 + out * 8, z: 1 + 3.2 * k, ry: -0.22 * k, s: 0.6 + 0.2 * k });
+        setCard(S.newdebt, { opacity: clamp(k * 2) * (1 - out) });
+      } else S.newdebt.visible = false;
+
+      // ---------- 09 gauge / forecast / what-if (62 - 74)
+      if (vis(t, 61.9, 74.2)) {
+        const k = seg(t, 61.9, 62.6, "out3"), out = seg(t, 73.6, 74.17, "in3");
+        const side = seg(t, 65.6, 66.6, "io2");
+        place(S.gauge, { x: -side * 2.6, y: 1.9 + side * 1.6 + out * 9, z: 4 - (1 - k) * 2 - side * 3.6, ry: side * 0.28, s: 0.8 + 0.2 * k });
+        setCard(S.gauge, { opacity: k * (1 - out) });
+        let v = 0;
+        if (t < 64.0) v = 34 * E.in2(seg(t, 62.3, 63.95, "lin"));
+        else v = 34 + 60 * spring(t - 64.0, 0.45, 22);
+        drawGauge(v, t >= 64.05);
+      } else S.gauge.visible = false;
+      if (vis(t, 65.8, 74.2)) {
+        const k = spring(t - 65.8, 0.7, 9), out = seg(t, 73.6, 74.17, "in3");
+        const side = seg(t, 69.6, 70.6, "io2");
+        place(S.forecast, { x: 2.3 * k + (1 - k) * 6 - side * 1.0, y: 0.6 + out * 9 + side * 0.3, z: 5 - side * 1.4, ry: -0.18 * k, s: 1 - side * 0.08 });
+        setCard(S.forecast, { opacity: clamp(k * 2) * (1 - out) });
+        drawForecast(1401056 * E.expo(seg(t, 66.0, 68.0, "lin")));
+      } else S.forecast.visible = false;
+      if (vis(t, 70.0, 74.2)) {
+        const k = spring(t - 70.0, 0.7, 9), out = seg(t, 73.6, 74.17, "in3");
+        place(S.whatif, { x: -2.4 * k - (1 - k) * 5, y: 2.2 + out * 9, z: 2.0, ry: 0.24 * k, s: 0.85 });
+        setCard(S.whatif, { opacity: clamp(k * 2) * (1 - out) });
+      } else S.whatif.visible = false;
+
+      // ---------- 10 headline panel (74 - 80.6)
+      if (false) {
+        const k = spring(t - 74.0, 0.75, 7), out = seg(t, 79.6, 80.6, "in3");
+        place(S.headline, { x: -1.4, y: 2.6 - (1 - k) * 3, z: -3 - out * 8, ry: 0.22, s: 0.9 + 0.1 * k });
+        setCard(S.headline, { opacity: clamp(k * 1.5) * (1 - out), haze: 0.1 + out * 0.6 });
+      } else S.headline.visible = false;
+
+      // ---------- 11 logo (79.4 - 90)
+      logo.visible = t >= 79.4;
+      if (logo.visible) {
+        const pulse = Math.max(0, 1 - Math.abs(t - 87.85) / 0.25) * 0.04;
+        place(logo, { x: 0, y: 2.4, z: 0, ry: Math.sin((t - 80) * 0.25) * 0.06 * (1 - seg(t, 84, 87.75)), s: 1 + pulse });
+        const baseK = spring(t - 79.6, 0.7, 9);
+        logo.userData.base.forEach((m) => { m.position.y = (1 - baseK) * -260; m.visible = t > 79.6; });
+        logo.userData.bars.forEach((m, i) => {
+          const k = spring(t - (80.5 + i * 0.5), 0.55, 14);
+          m.scale.set(1, Math.max(0.001, k), 1);
+          m.visible = t > 80.45 + i * 0.5;
+        });
+        const wipe = seg(t, 83.0, 83.7, "io2");
+        logo.userData.mats.ink.clippingPlanes[0].constant = -3.6 + wipe * 7.4;
+        logo.userData.ink.forEach((m) => (m.visible = t > 83.0));
+      }
+      // coin into the arc (79 - 80.4)
+      const cW = S.coinA;
+      if (vis(t, 79.0, 80.45)) {
+        cW.visible = true;
+        if (t < 80.0) hop(cW, t, 79.0, 80.0, [0, 11, 3], [0, 2.4 - 0.55, 0.6], 0.2);
+        else place(cW, { x: 0, y: 1.85, z: 0.6 });
+        coinSpin(cW, t, squashAt(t, 80.0));
+        if (t > 80.0) cW.scale.multiplyScalar(1 - seg(t, 80.05, 80.45, "in2"));
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // ------------------------------------------------------------------ wiring
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    let last = -1;
+    const ready = build();
+    window.__hf.buildReady.world = ready;
+    const state = { t: 0 };
+    ready.then(() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.to(state, { t: 90, duration: 90, ease: "none", onUpdate: () => { if (state.t !== last) { last = state.t; renderAt(state.t); } } }, 0);
+      window.__timelines["world"] = tl;
+    });
+    window.addEventListener("hf-seek", (e) => {
+      const t = e.detail.time;
+      e.detail.waitUntil && e.detail.waitUntil(ready.then(() => { if (t !== last) { last = t; renderAt(t); } }));
+    });
+  </script>
+</template>

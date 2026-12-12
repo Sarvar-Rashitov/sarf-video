@@ -1,0 +1,16 @@
+{"id":"sfx_001","type":"sfx","path":"assets/sfx/glass-ting.mp3","source":"search","description":"glass ting","duration":0.2,"provenance":{"provider":"openverse.audio","prompt":"glass ting"}}
+{"id":"sfx_002","type":"sfx","path":"assets/sfx/coin-drop.mp3","source":"search","description":"coin drop","duration":1.5,"provenance":{"provider":"openverse.audio","prompt":"coin drop"}}
+{"id":"sfx_003","type":"sfx","path":"assets/sfx/whoosh.mp3","source":"search","description":"whoosh","duration":3.2,"provenance":{"provider":"openverse.audio","prompt":"whoosh"}}
+{"id":"sfx_004","type":"sfx","path":"assets/sfx/soft-whoosh.mp3","source":"search","description":"soft whoosh","duration":1,"provenance":{"provider":"openverse.audio","prompt":"soft whoosh"}}
+{"id":"sfx_005","type":"sfx","path":"assets/sfx/pop.mp3","source":"search","description":"pop","duration":0.5,"provenance":{"provider":"openverse.audio","prompt":"pop"}}
+{"id":"sfx_006","type":"sfx","path":"assets/sfx/click.mp3","source":"search","description":"click","duration":2.3,"provenance":{"provider":"openverse.audio","prompt":"click"}}
+{"id":"sfx_007","type":"sfx","path":"assets/sfx/impact-bass-1.mp3","source":"search","description":"impact-bass-1","duration":0.8,"provenance":{"provider":"openverse.audio","prompt":"impact-bass-1"}}
+{"id":"sfx_008","type":"sfx","path":"assets/sfx/riser.mp3","source":"search","description":"riser","duration":2,"provenance":{"provider":"openverse.audio","prompt":"riser"}}
+{"id":"sfx_009","type":"sfx","path":"assets/sfx/scanner-beep.mp3","source":"search","description":"scanner beep","duration":1.5,"provenance":{"provider":"openverse.audio","prompt":"scanner beep"}}
+{"id":"sfx_010","type":"sfx","path":"assets/sfx/message-sent.mp3","source":"search","description":"message sent","duration":1.5,"provenance":{"provider":"openverse.audio","prompt":"message sent"}}
+{"id":"sfx_011","type":"sfx","path":"assets/sfx/message-received.mp3","source":"search","description":"message received","duration":2.2,"provenance":{"provider":"openverse.audio","prompt":"message received"}}
+{"id":"sfx_012","type":"sfx","path":"assets/sfx/ratchet-click.mp3","source":"search","description":"ratchet click","duration":0.2,"provenance":{"provider":"openverse.audio","prompt":"ratchet click"}}
+{"id":"sfx_013","type":"sfx","path":"assets/sfx/deep-rumble.mp3","source":"search","description":"deep rumble","duration":4.1,"provenance":{"provider":"openverse.audio","prompt":"deep rumble"}}
+{"id":"sfx_014","type":"sfx","path":"assets/sfx/swish.mp3","source":"search","description":"swish","duration":2.8,"provenance":{"provider":"openverse.audio","prompt":"swish"}}
+{"id":"sfx_015","type":"sfx","path":"assets/sfx/soft-thud.mp3","source":"search","description":"soft thud","duration":3.5,"provenance":{"provider":"openverse.audio","prompt":"soft thud"}}
+{"id":"sfx_016","type":"sfx","path":"assets/sfx/tick.mp3","source":"search","description":"tick","duration":3.7,"provenance":{"provider":"openverse.audio","prompt":"tick"}}

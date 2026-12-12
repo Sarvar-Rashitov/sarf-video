@@ -1,0 +1,1301 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 834 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Asus\\Desktop\\sarf-promo-video\\video-b\\compositions\\world.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split this sub-composition further into smaller .html files, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      }
+    ],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "console_warning",
+        "severity": "warning",
+        "message": "THREE.WebGLProgram: Program Info Log: (210,91-147): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision\n(209,41-69): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision\n(210,92-120): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision\n(209,41-69): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision\n(210,92-120): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "90",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-fps": "30"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:51927/lib/three/three.core.js",
+        "line": 2000
+      },
+      {
+        "code": "console_warning",
+        "severity": "warning",
+        "message": "THREE.WebGLShadowMap: PCFSoftShadowMap has been deprecated. Using PCFShadowMap instead.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "90",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-fps": "30"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0,
+        "url": "http://127.0.0.1:51927/lib/three/three.core.js",
+        "line": 2000
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 10,
+    "infoCount": 14,
+    "findings": [
+      {
+        "selector": "#b01-g0-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b01.html",
+        "bbox": {
+          "x": 112,
+          "y": 290,
+          "width": 563.94,
+          "height": 192.52
+        },
+        "time": 5,
+        "rect": {
+          "left": 112,
+          "top": 290,
+          "right": 675.94,
+          "bottom": 482.52,
+          "width": 563.94,
+          "height": 192.52
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Bu pul qayerga ketdi?",
+        "message": "<div> \"Bu pul qayerga ketdi?\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 5,
+        "lastSeen": 5,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          5
+        ]
+      },
+      {
+        "selector": "#b02-g1-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b02.html",
+        "bbox": {
+          "x": 112,
+          "y": 346,
+          "width": 373.92,
+          "height": 192.52
+        },
+        "time": 15,
+        "rect": {
+          "left": 112,
+          "top": 346,
+          "right": 485.92,
+          "bottom": 538.52,
+          "width": 373.92,
+          "height": 192.52
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Nasiya va qarzlar",
+        "message": "<div> \"Nasiya va qarzlar\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "selector": "#b02-g1-s",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b02.html",
+        "bbox": {
+          "x": 112,
+          "y": 587.03,
+          "width": 396.13,
+          "height": 48
+        },
+        "time": 15,
+        "rect": {
+          "left": 112,
+          "top": 587.03,
+          "right": 508.13,
+          "bottom": 635.03,
+          "width": 396.13,
+          "height": 48
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Kim kimga qancha qarz",
+        "message": "<div> \"Kim kimga qancha qarz\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "selector": "#b03-g0-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 112,
+          "y": 348.76,
+          "width": 621.95,
+          "height": 319.12
+        },
+        "time": 25,
+        "rect": {
+          "left": 112,
+          "top": 348.76,
+          "right": 733.95,
+          "bottom": 667.88,
+          "width": 621.95,
+          "height": 319.12
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Bank ilovalari ko’rmaydigan joyni yopadi",
+        "message": "<div> \"Bank ilovalari ko’rmaydigan joyni yopadi\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "selector": "#b04-g0-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 112,
+          "y": 347.26,
+          "width": 496.41,
+          "height": 262.43
+        },
+        "time": 35,
+        "rect": {
+          "left": 112,
+          "top": 347.26,
+          "right": 608.41,
+          "bottom": 609.69,
+          "width": 496.41,
+          "height": 262.43
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Oddiy yozuvchi emas, aqlli yordamchi",
+        "message": "<div> \"Oddiy yozuvchi emas, aqlli yordamchi\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 35,
+        "lastSeen": 45,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          35,
+          45
+        ]
+      },
+      {
+        "selector": "#b05-g0-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b05.html",
+        "bbox": {
+          "x": 112,
+          "y": 347,
+          "width": 638.66,
+          "height": 239.31
+        },
+        "time": 55,
+        "rect": {
+          "left": 112,
+          "top": 347,
+          "right": 750.66,
+          "bottom": 586.31,
+          "width": 638.66,
+          "height": 239.31
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Pullaringiz qayerga ketayotganini ko’rsatadi",
+        "message": "<div> \"Pullaringiz qayerga ketayotganini ko’rsatadi\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 55,
+        "lastSeen": 55,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          55
+        ]
+      },
+      {
+        "selector": "#b07-g0-n",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b07.html",
+        "bbox": {
+          "x": 112,
+          "y": 280,
+          "width": 649.56,
+          "height": 189
+        },
+        "time": 65,
+        "rect": {
+          "left": 112,
+          "top": 280,
+          "right": 761.56,
+          "bottom": 469,
+          "width": 649.56,
+          "height": 189
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "519 567 so’m",
+        "message": "<div> \"519 567 so’m\" is outside the safe area: TikTok (left edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 65,
+        "lastSeen": 65,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          65
+        ]
+      },
+      {
+        "selector": "#b07-g0-s",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b07.html",
+        "bbox": {
+          "x": 112,
+          "y": 470,
+          "width": 444.23,
+          "height": 48
+        },
+        "time": 65,
+        "rect": {
+          "left": 112,
+          "top": 470,
+          "right": 556.23,
+          "bottom": 518,
+          "width": 444.23,
+          "height": 48
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "rejadagidan ko’proq tejam",
+        "message": "<div> \"rejadagidan ko’proq tejam\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 65,
+        "lastSeen": 65,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          65
+        ]
+      },
+      {
+        "selector": "#b08-g0-q",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 112,
+          "y": 244,
+          "width": 88.06,
+          "height": 214
+        },
+        "time": 75,
+        "rect": {
+          "left": 112,
+          "top": 244,
+          "right": 200.06,
+          "bottom": 458,
+          "width": 88.06,
+          "height": 214
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "“",
+        "message": "<div> \"“\" is outside the safe area: TikTok (left edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "selector": "#b08-g0-t",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 112,
+          "y": 373.02,
+          "width": 642.63,
+          "height": 317.96
+        },
+        "time": 75,
+        "rect": {
+          "left": 112,
+          "top": 373.02,
+          "right": 754.63,
+          "bottom": 690.98,
+          "width": 642.63,
+          "height": 317.96
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Men SARF’man — shaxsiy moliyaviy AI yordamchingi",
+        "message": "<div> \"Men SARF’man — shaxsiy moliyaviy AI yordamchingi\" is outside the safe area: TikTok (left edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#b03-g0-t > span:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 112,
+          "top": 453.14,
+          "right": 564.09,
+          "bottom": 524.14,
+          "width": 452.09,
+          "height": 71
+        },
+        "containerSelector": "#b03-g0-t > span:nth-of-type(3)",
+        "text": "ko’rmaydigan",
+        "fixHint": "Text is 452px x 71px inside 452px x 80px and overflows by up to 14px; increase the container height to at least ~94px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 112,
+          "top": 430.16,
+          "right": 564.09,
+          "bottom": 510.06,
+          "width": 452.09,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 14.08
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 112,
+          "y": 453.14,
+          "width": 452.09,
+          "height": 71
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#b03-g0-t > span:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 575.63,
+          "top": 473.21,
+          "right": 733.95,
+          "bottom": 544.21,
+          "width": 158.32,
+          "height": 71
+        },
+        "containerSelector": "#b03-g0-t > span:nth-of-type(4)",
+        "text": "joyni",
+        "fixHint": "Text is 158px x 71px inside 158px x 80px and overflows by up to 34px; increase the container height to at least ~114px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 575.63,
+          "top": 430.16,
+          "right": 733.95,
+          "bottom": 510.06,
+          "width": 158.33,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 34.15
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 575.63,
+          "y": 473.21,
+          "width": 158.32,
+          "height": 71
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#b03-g0-t > span:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 112,
+          "top": 444.14,
+          "right": 564.09,
+          "bottom": 518.29,
+          "width": 452.09,
+          "height": 74.16
+        },
+        "containerSelector": "#b03-g0-t > span:nth-of-type(3)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 112,
+          "top": 430.16,
+          "right": 564.09,
+          "bottom": 510.06,
+          "width": 452.09,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 8.23
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 112,
+          "y": 444.14,
+          "width": 452.09,
+          "height": 74.16
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#b03-g0-t > span:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 575.63,
+          "top": 464.21,
+          "right": 733.95,
+          "bottom": 538.36,
+          "width": 158.33,
+          "height": 74.16
+        },
+        "containerSelector": "#b03-g0-t > span:nth-of-type(4)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 575.63,
+          "top": 430.16,
+          "right": 733.95,
+          "bottom": 510.06,
+          "width": 158.33,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 28.3
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 575.63,
+          "y": 464.21,
+          "width": 158.33,
+          "height": 74.16
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#b03-g0-t > span:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 112,
+          "top": 585.88,
+          "right": 336.86,
+          "bottom": 660.04,
+          "width": 224.86,
+          "height": 74.16
+        },
+        "containerSelector": "#b03-g0-t > span:nth-of-type(5)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 112,
+          "top": 504.31,
+          "right": 336.86,
+          "bottom": 584.22,
+          "width": 224.86,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 75.82
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 112,
+          "y": 585.88,
+          "width": 224.86,
+          "height": 74.16
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 35,
+        "selector": "#b04-g0-t > span:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 320.17,
+          "top": 448.51,
+          "right": 463.31,
+          "bottom": 518.51,
+          "width": 143.14,
+          "height": 70
+        },
+        "containerSelector": "#b04-g0-t > span:nth-of-type(4)",
+        "text": "aqlli",
+        "fixHint": "Text is 143px x 70px inside 143px x 80px and overflows by up to 8px; increase the container height to at least ~88px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 320.17,
+          "top": 430.16,
+          "right": 463.31,
+          "bottom": 510.06,
+          "width": 143.14,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 8.45
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 320.17,
+          "y": 448.51,
+          "width": 143.14,
+          "height": 70
+        },
+        "firstSeen": 35,
+        "lastSeen": 35,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          35
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 35,
+        "selector": "#b04-g0-t > span:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 112,
+          "top": 536.69,
+          "right": 462.5,
+          "bottom": 606.69,
+          "width": 350.5,
+          "height": 70
+        },
+        "containerSelector": "#b04-g0-t > span:nth-of-type(5)",
+        "text": "yordamchi",
+        "fixHint": "Text is 351px x 70px inside 351px x 80px and overflows by up to 22px; increase the container height to at least ~102px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 112,
+          "top": 504.31,
+          "right": 462.5,
+          "bottom": 584.22,
+          "width": 350.5,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 22.47
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 112,
+          "y": 536.69,
+          "width": 350.5,
+          "height": 70
+        },
+        "firstSeen": 35,
+        "lastSeen": 35,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          35
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 35,
+        "selector": "#b04-g0-t > span:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 320.17,
+          "top": 439.51,
+          "right": 463.31,
+          "bottom": 513.67,
+          "width": 143.14,
+          "height": 74.16
+        },
+        "containerSelector": "#b04-g0-t > span:nth-of-type(4)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 320.17,
+          "top": 430.16,
+          "right": 463.31,
+          "bottom": 510.06,
+          "width": 143.14,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 3.61
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 320.17,
+          "y": 439.51,
+          "width": 143.14,
+          "height": 74.16
+        },
+        "firstSeen": 35,
+        "lastSeen": 35,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          35
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 35,
+        "selector": "#b04-g0-t > span:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 112,
+          "top": 527.69,
+          "right": 462.5,
+          "bottom": 601.84,
+          "width": 350.5,
+          "height": 74.16
+        },
+        "containerSelector": "#b04-g0-t > span:nth-of-type(5)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 112,
+          "top": 504.31,
+          "right": 462.5,
+          "bottom": 584.22,
+          "width": 350.5,
+          "height": 79.91
+        },
+        "overflow": {
+          "bottom": 17.62
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 112,
+          "y": 527.69,
+          "width": 350.5,
+          "height": 74.16
+        },
+        "firstSeen": 35,
+        "lastSeen": 35,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          35
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 75,
+        "selector": "#b08-g0-t > span:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 112,
+          "top": 471.51,
+          "right": 351.2,
+          "bottom": 538.51,
+          "width": 239.2,
+          "height": 67
+        },
+        "containerSelector": "#b08-g0-t > span:nth-of-type(4)",
+        "text": "shaxsiy",
+        "fixHint": "Text is 239px x 67px inside 239px x 80px and overflows by up to 5px; increase the container height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 112,
+          "top": 454.19,
+          "right": 351.2,
+          "bottom": 533.97,
+          "width": 239.2,
+          "height": 79.78
+        },
+        "overflow": {
+          "bottom": 4.54
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 112,
+          "y": 471.51,
+          "width": 239.2,
+          "height": 67
+        },
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 75,
+        "selector": "#b08-g0-t > span:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 362.41,
+          "top": 488.87,
+          "right": 671.67,
+          "bottom": 555.87,
+          "width": 309.26,
+          "height": 67
+        },
+        "containerSelector": "#b08-g0-t > span:nth-of-type(5)",
+        "text": "moliyaviy",
+        "fixHint": "Text is 309px x 67px inside 309px x 80px and overflows by up to 22px; increase the container height to at least ~102px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 362.41,
+          "top": 454.19,
+          "right": 671.67,
+          "bottom": 533.97,
+          "width": 309.27,
+          "height": 79.78
+        },
+        "overflow": {
+          "bottom": 21.9
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 362.41,
+          "y": 488.87,
+          "width": 309.26,
+          "height": 67
+        },
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 75,
+        "selector": "#b08-g0-t > span:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 362.41,
+          "top": 477.87,
+          "right": 671.67,
+          "bottom": 552.06,
+          "width": 309.27,
+          "height": 74.19
+        },
+        "containerSelector": "#b08-g0-t > span:nth-of-type(5)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 362.41,
+          "top": 454.19,
+          "right": 671.67,
+          "bottom": 533.97,
+          "width": 309.27,
+          "height": 79.78
+        },
+        "overflow": {
+          "bottom": 18.09
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 362.41,
+          "y": 477.87,
+          "width": 309.27,
+          "height": 74.19
+        },
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 75,
+        "selector": "#b08-g0-t > span:nth-of-type(6) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 682.88,
+          "top": 535.79,
+          "right": 754.63,
+          "bottom": 609.98,
+          "width": 71.75,
+          "height": 74.19
+        },
+        "containerSelector": "#b08-g0-t > span:nth-of-type(6)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 682.88,
+          "top": 454.19,
+          "right": 754.63,
+          "bottom": 533.97,
+          "width": 71.75,
+          "height": 79.78
+        },
+        "overflow": {
+          "bottom": 76.01
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 682.88,
+          "y": 535.79,
+          "width": 71.75,
+          "height": 74.19
+        },
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 75,
+        "selector": "#b08-g0-t > span:nth-of-type(7) > span:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 112,
+          "top": 609.98,
+          "right": 585.98,
+          "bottom": 684.17,
+          "width": 473.98,
+          "height": 74.19
+        },
+        "containerSelector": "#b08-g0-t > span:nth-of-type(7)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 112,
+          "top": 528.38,
+          "right": 585.98,
+          "bottom": 608.16,
+          "width": 473.98,
+          "height": 79.78
+        },
+        "overflow": {
+          "bottom": 76.01
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/b08.html",
+        "bbox": {
+          "x": 112,
+          "y": 609.98,
+          "width": 473.98,
+          "height": 74.19
+        },
+        "firstSeen": 75,
+        "lastSeen": 75,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75
+        ]
+      }
+    ],
+    "duration": 90,
+    "samples": [
+      5,
+      15,
+      25,
+      35,
+      45,
+      55,
+      65,
+      75,
+      85
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 24,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      5,
+      25,
+      45,
+      65,
+      85
+    ],
+    "checked": 21,
+    "passed": 21
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 6,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, the smallest \"Ko’rinmas pul · 1\" at 27 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Ko’rinmas pul · 1",
+        "selector": "#b02-g0-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b02.html",
+        "bbox": {
+          "x": 172.5,
+          "y": 300,
+          "width": 294.84,
+          "height": 34
+        },
+        "time": 8.715,
+        "times": [
+          8.715,
+          13.673,
+          18.781
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 4.507,
+        "elements": [
+          {
+            "selector": "#b02-g0-k > span:nth-of-type(1)",
+            "text": "Ko’rinmas pul · 1",
+            "fontPx": 27,
+            "time": 8.715,
+            "seconds": 4.507
+          },
+          {
+            "selector": "#b02-g1-k > span:nth-of-type(1)",
+            "text": "Ko’rinmas pul · 2",
+            "fontPx": 27,
+            "time": 13.673,
+            "seconds": 4.357
+          },
+          {
+            "selector": "#b02-g2-k > span:nth-of-type(1)",
+            "text": "Ko’rinmas pul · 3",
+            "fontPx": 27,
+            "time": 18.781,
+            "seconds": 4.207
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"SARF\" renders at 27 px for 4.96 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "SARF",
+        "selector": "#b03-g0-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b03.html",
+        "bbox": {
+          "x": 171.22,
+          "y": 300,
+          "width": 82.95,
+          "height": 34
+        },
+        "time": 24.791,
+        "times": [
+          24.791
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 4.958,
+        "elements": [
+          {
+            "selector": "#b03-g0-k > span:nth-of-type(1)",
+            "text": "SARF",
+            "fontPx": 27,
+            "time": 24.791,
+            "seconds": 4.958
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Imkoniyatlar\" renders at 27 px for 11.12 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Imkoniyatlar",
+        "selector": "#b04-g0-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b04.html",
+        "bbox": {
+          "x": 172.5,
+          "y": 300,
+          "width": 245.7,
+          "height": 34
+        },
+        "time": 34.708,
+        "times": [
+          34.708
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 11.118,
+        "elements": [
+          {
+            "selector": "#b04-g0-k > span:nth-of-type(1)",
+            "text": "Imkoniyatlar",
+            "fontPx": 27,
+            "time": 34.708,
+            "seconds": 11.118
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Tahlil\" renders at 27 px for 9.17 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Tahlil",
+        "selector": "#b05-g0-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b05.html",
+        "bbox": {
+          "x": 166.41,
+          "y": 300,
+          "width": 114.97,
+          "height": 34
+        },
+        "time": 46.728,
+        "times": [
+          46.728
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 9.165,
+        "elements": [
+          {
+            "selector": "#b05-g0-k > span:nth-of-type(1)",
+            "text": "Tahlil",
+            "fontPx": 27,
+            "time": 46.728,
+            "seconds": 9.165
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Nima so’rasam bo’ladi?\" renders at 27 px for 7.51 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Nima so’rasam bo’ladi?",
+        "selector": "#b06-g0-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b06.html",
+        "bbox": {
+          "x": 171.22,
+          "y": 300,
+          "width": 423.39,
+          "height": 34
+        },
+        "time": 56.494,
+        "times": [
+          56.494
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 7.512,
+        "elements": [
+          {
+            "selector": "#b06-g0-k > span:nth-of-type(1)",
+            "text": "Nima so’rasam bo’ladi?",
+            "fontPx": 27,
+            "time": 56.494,
+            "seconds": 7.512
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"O’tgan oyga nisbatan\" renders at 27 px for 4.96 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "O’tgan oyga nisbatan",
+        "selector": "#b07-g1-k > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/b07.html",
+        "bbox": {
+          "x": 169.26,
+          "y": 300,
+          "width": 400.14,
+          "height": 34
+        },
+        "time": 68.965,
+        "times": [
+          68.965
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 4.958,
+        "elements": [
+          {
+            "selector": "#b07-g1-k > span:nth-of-type(1)",
+            "text": "O’tgan oyga nisbatan",
+            "fontPx": 27,
+            "time": 68.965,
+            "seconds": 4.958
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.15000000000000568,
+    "samples": 543
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

@@ -1,0 +1,35 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    .blk { position: absolute; left: 150px; top: 330px; width: 650px; }
+    .kick { display: flex; align-items: center; gap: 16px; font-family: Outfit; font-weight: 700; font-size: 30px; letter-spacing: 0.12em; text-transform: uppercase; color: #00838A; margin-bottom: 22px; }
+    .kick i { display: block; width: 46px; height: 5px; border-radius: 3px; background: #00838A; }
+    .ttl { font-family: Outfit; font-weight: 800; font-size: 72px; line-height: 1.03; letter-spacing: -0.02em; color: #06343A; }
+    .m { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+    .w { display: inline-block; }
+    .acc { color: #00838A; }
+    .rule { width: 120px; height: 8px; border-radius: 4px; background: #00838A; margin-top: 30px; transform-origin: 0 50%; }
+    .sub { font-family: Outfit; font-weight: 500; font-size: 38px; line-height: 1.2; color: rgba(6,52,58,0.74); margin-top: 22px; }
+    .num { font-family: Outfit; font-weight: 800; font-size: 150px; line-height: 1; letter-spacing: -0.035em; color: #00838A; white-space: nowrap; }
+    .num small { font-size: 76px; letter-spacing: -0.01em; }
+    .quote { font-family: Outfit; font-weight: 800; font-size: 70px; line-height: 1.06; letter-spacing: -0.02em; color: #06343A; }
+    .qmark { font-family: Outfit; font-weight: 800; font-size: 150px; line-height: 0.75; color: #00838A; height: 70px; }
+    .cta-wrap { position: absolute; left: 110px; right: 110px; top: 420px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+    .cta { display: flex; align-items: center; gap: 18px; font-family: Outfit; font-weight: 800; font-size: 44px; color: #ffffff; padding: 26px 46px 26px 34px; border-radius: 60px;
+      background: linear-gradient(180deg, #0B8E9B 0%, #036C77 100%); box-shadow: 0 20px 50px rgba(2,110,118,0.35), inset 0 2px 0 rgba(255,255,255,0.35); white-space: nowrap; }
+    .cta svg { flex: none; }
+    .ctasub { font-family: Outfit; font-weight: 600; font-size: 32px; color: rgba(6,52,58,0.8); text-align: center; }
+  </style>
+  <div id="root" data-composition-id="b04" data-width="1080" data-height="1920">
+    <div id="b04-g0" class="clip blk" data-start="0.5" data-duration="11.35"><div id="b04-g0-k" class="kick"><i></i><span>Imkoniyatlar</span></div><div id="b04-g0-t" class="ttl"><span class="m"><span class="w">Oddiy</span></span> <span class="m"><span class="w">yozuvchi</span></span> <span class="m"><span class="w">emas,</span></span> <span class="m"><span class="w acc">aqlli</span></span> <span class="m"><span class="w acc">yordamchi</span></span></div><div id="b04-g0-r" class="rule"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#b04-g0-k", {opacity: 0, x: -24}, {opacity: 1, x: 0, duration: 0.4, ease: "power3.out"}, 0.5);
+    tl.fromTo("#b04-g0-t .w", {yPercent: 110}, {yPercent: 0, duration: 0.55, stagger: 0.07, ease: "expo.out"}, 0.62);
+    tl.fromTo("#b04-g0-r", {scaleX: 0}, {scaleX: 1, duration: 0.5, ease: "expo.out"}, 0.87);
+    tl.to("#b04-g0 > *", {opacity: 0, y: -30, duration: 0.3, stagger: 0.04, ease: "power3.in"}, 11.5);
+    tl.set({}, {}, 12);
+    window.__timelines["b04"] = tl;
+  </script>
+</template>
